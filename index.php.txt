@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kostümfundus Babelsberg - Studio</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #1e293b; margin: 0; padding: 0; display: flex; flex-direction: column; min-height: 100vh; }
+        header { background: white; border-bottom: 1px solid #e2e8f0; padding: 16px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .header-content { max-width: 700px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+        .logo-box { background: #0284c7; color: white; padding: 8px 12px; border-radius: 8px; font-weight: bold; font-size: 16px; }
+        main { max-width: 650px; margin: 20px auto; padding: 0 16px; width: 100%; box-sizing: border-box; flex-grow: 1; }
+        .card { background: white; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); border: 1px solid #f1f5f9; padding: 24px; }
+        h2 { font-size: 20px; font-weight: bold; margin-bottom: 8px; text-align: center; color: #0f172a; }
+        p { font-size: 14px; color: #64748b; text-align: center; margin-bottom: 24px; }
+        .upload-zone { border: 2px dashed #cbd5e1; border-radius: 12px; padding: 30px 20px; text-align: center; background: #f8fafc; position: relative; cursor: pointer; }
+        .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+        .upload-text { font-weight: 600; color: #334155; margin-top: 10px; font-size: 15px; }
+        .upload-hint { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+        .hidden { display: none !important; }
+        .loading { text-align: center; padding: 40px; font-weight: 500; color: #475569; }
+        .spinner { border: 4px solid #e2e8f0; border-top: 4px solid #0284c7; border-radius: 50%; width: 36px; height: 36px; animation: spin 1s linear infinite; margin: 0 auto 16px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .canvas-container { border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background: white; display: flex; justify-content: center; padding: 8px; margin-top: 16px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); }
+        canvas { max-width: 100%; height: auto; border-radius: 8px; display: block; }
+        .btn-container { display: flex; gap: 12px; margin-top: 20px; }
+        button { flex: 1; padding: 12px 16px; border-radius: 12px; font-weight: 600; font-size: 15px; border: none; cursor: pointer; text-align: center; }
+        .btn-primary { background: #0284c7; color: white; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.2); }
+        .btn-secondary { background: #f1f5f9; color: #475569; }
+        footer { text-align: center; padding: 20px; font-size: 12px; color: #94a3b8; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-content">
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <div class="logo-box">KF</div>
+            <div>
+                <h1 style="font-size: 15px; font-weight: bold; margin: 0; color: #0f172a;">Kostümfundus Babelsberg</h1>
+                <p style="font-size: 11px; margin: 0; text-align: left; color: #64748b;">Studio-Tool</p>
+            </div>
+        </div>
+        <div style="font-size: 12px; background: #f1f5f9; padding: 4px 10px; border-radius: 20px; color: #475569; font-weight: 500;">Intern</div>
+    </div>
+</header>
+
+<main>
+    <div class="card">
+        <h2>Kostüm-Foto anpassen</h2>
+        <p>Bild hochladen, um es vor weißem Hintergrund mit Logo zu platzieren.</p>
+
+        <!-- Upload Bereich -->
+        <div id="drop-zone" class="upload-zone">
+            <input type="file" id="file-input" accept="image/*">
+            <svg width="40" height="40" fill="none" stroke="#94a3b8" stroke-width="2" viewBox="0 0 24 24" style="margin: 0 auto;"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+            <div class="upload-text">Foto auswählen oder antippen</div>
+            <div class="upload-hint">JPG, PNG oder HEIC</div>
+        </div>
+
+        <!-- Ladebalken -->
+        <div id="loading" class="hidden">
+            <div class="spinner"></div>
+            <div>Bild wird verarbeitet...</div>
+        </div>
+
+        <!-- Ergebnis -->
+        <div id="result-container" class="hidden">
+            <div class="canvas-container">
+                <canvas id="output-canvas"></canvas>
+            </div>
+            <div class="btn-container">
+                <button id="download-btn" class="btn-primary">Herunterladen</button>
+                <button id="reset-btn" class="btn-secondary">Neues Bild</button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer>
+    &copy; Kostümfundus Babelsberg
+</footer>
+
+<script>
+    const fileInput = document.getElementById('file-input');
+    const dropZone = document.getElementById('drop-zone');
+    const loading = document.getElementById('loading');
+    const resultContainer = document.getElementById('result-container');
+    const canvas = document.getElementById('output-canvas');
+    const ctx = canvas.getContext('2d');
+    const downloadBtn = document.getElementById('download-btn');
+    const resetBtn = document.getElementById('reset-btn');
+
+    const logoImg = new Image();
+    logoImg.crossOrigin = "anonymous";
+    logoImg.src = "image.png"; 
+
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+            processImage(e.target.files[0]);
+        }
+    });
+
+    resetBtn.addEventListener('click', () => {
+        resultContainer.classList.add('hidden');
+        dropZone.classList.remove('hidden');
+        fileInput.value = '';
+    });
+
+    function processImage(file) {
+        dropZone.classList.add('hidden');
+        loading.classList.remove('hidden');
+
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            const img = new Image();
+            img.onload = function() {
+                const targetWidth = 1200;
+                const targetHeight = 900;
+                
+                canvas.width = targetWidth;
+                canvas.height = targetHeight;
+
+                // Weißer Hintergrund
+                ctx.fillStyle = "#FFFFFF";
+                ctx.fillRect(0, 0, targetWidth, targetHeight);
+
+                // Bild zentrieren
+                const hRatio = targetWidth / img.width;
+                const vRatio = targetHeight / img.height;
+                const ratio = Math.min(hRatio, vRatio) * 0.85;
+                
+                const centerShiftX = (targetWidth - img.width * ratio) / 2;
+                const centerShiftY = (targetHeight - img.height * ratio) / 2;
+
+                ctx.drawImage(img, 0, 0, img.width, img.height, 
+                              centerShiftX, centerShiftY, img.width * ratio, img.height * ratio);
+
+                if (logoImg.complete && logoImg.naturalWidth !== 0) {
+                    drawLogo(targetWidth, targetHeight);
+                } else {
+                    logoImg.onload = () => drawLogo(targetWidth, targetHeight);
+                    logoImg.onerror = () => finishLoading(); // Falls Logo fehlt trotzdem anzeigen
+                }
+            }
+            img.src = event.target.result;
+        }
+        reader.readAsDataURL(file);
+    }
+
+    function drawLogo(targetWidth, targetHeight) {
+        const logoWidth = 280;
+        const logoHeight = (logoImg.height / logoImg.width) * logoWidth;
+        const logoX = targetWidth - logoWidth - 50;
+        const logoY = targetHeight - logoHeight - 40;
+
+        ctx.drawImage(logoImg, logoX, logoY, logoWidth, logoHeight);
+        finishLoading();
+    }
+
+    function finishLoading() {
+        loading.classList.add('hidden');
+        resultContainer.classList.remove('hidden');
+    }
+
+    downloadBtn.addEventListener('click', () => {
+        const link = document.createElement('a');
+        link.download = 'kostuem_babelsberg.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+    });
+</script>
+</body>
+</html>
